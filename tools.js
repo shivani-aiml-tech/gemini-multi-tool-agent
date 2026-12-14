@@ -87,7 +87,7 @@ async function getNews() {
 
 const sumDeclaration = {
   name: 'sum',
-  description: 'Get the sum of two numbers.',
+  description: 'Get the sum (addition) of two numbers. Only use for addition, never for multiplication, subtraction, or division.',
   parameters: {
     type: 'OBJECT',
     properties: {

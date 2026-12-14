@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Tool AI Agent — Gemini Function Calling</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #111827;
+      --panel-2: #182235;
+      --border: #263248;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --badge-bg: rgba(56, 189, 248, 0.14);
+      --badge-border: rgba(56, 189, 248, 0.4);
+      --user-bg: #2563eb;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #131c31 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 820px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(17, 24, 39, 0.92);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .title-wrap h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .title-wrap p {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-row {
+      padding: 10px 22px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-2);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+    }
+
+    .pill-label {
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .tool-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      border: 1px solid var(--badge-border);
+      color: #7dd3fc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem;
+    }
+
+    .v2-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(129, 140, 248, 0.12);
+      border: 1px dashed rgba(129, 140, 248, 0.45);
+      color: #c7d2fe;
+      font-size: 0.75rem;
+      margin-left: auto;
+    }
+
+    .samples {
+      padding: 10px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.5);
+    }
+
+    .sample-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .sample-btn:hover {
+      border-color: var(--accent);
+      background: #1e2b42;
+    }
+
+    .chat {
+      flex: 1;
+      padding: 20px 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 360px;
+      max-height: 58vh;
+    }
+
+    .msg {
+      max-width: 82%;
+      padding: 12px 15px;
+      border-radius: 14px;
+      line-height: 1.5;
+      font-size: 0.95rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--user-bg);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .exec-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    .no-tool-badge {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    form {
+      display: flex;
+      gap: 10px;
+      padding: 16px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    button.primary {
+      padding: 12px 20px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #07101d;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    button.primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    button.secondary {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    button.secondary:hover {
+      border-color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title-wrap">
+        <h1>Multi-Tool AI Agent</h1>
+        <p>Gemini Function Calling · Node.js + Express · Multi-turn Memory</p>
+      </div>
+      <div class="header-actions">
+        <button class="secondary" id="resetBtn" type="button">Reset Chat</button>
+      </div>
+    </header>
+
+    <div class="pill-row">
+      <span class="pill-label">Active Tools:</span>
+      <span class="tool-chip">sum</span>
+      <span class="tool-chip">prime</span>
+      <span class="tool-chip">getCryptoPrice</span>
+      <!-- <span class="v2-chip">version 2: Weather &amp; News</span>  -->
+    </div>
+
+    <div class="samples">
+      <button class="sample-btn" type="button" data-prompt="3 aur 7 ka sum kya hota hai">3 aur 7 ka sum kya hota hai</button>
+      <button class="sample-btn" type="button" data-prompt="is 29 a prime number?">is 29 a prime number?</button>
+      <button class="sample-btn" type="button" data-prompt="current price of bitcoin">current price of bitcoin</button>
+    </div>
+
+    <div class="chat" id="chat">
+      <div class="msg bot">
+        <span class="no-tool-badge">Assistant</span>You can ask me to add numbers, check prime number or fetch live crypto prices in English or Hinglish. 
+      </div>
+    </div>
+
+    <form id="chatForm">
+      <input id="promptInput" type="text" placeholder="Ask anything... (e.g., current price of ethereum)" autocomplete="off" required />
+      <button class="primary" id="sendBtn" type="submit">Send</button>
+    </form>
+  </div>
+
+  <script>
+    const sessionId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
+    const chatEl = document.getElementById('chat');
+    const formEl = document.getElementById('chatForm');
+    const inputEl = document.getElementById('promptInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    function appendMessage(role, text, toolsUsed = []) {
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+
+      if (role === 'bot') {
+        if (toolsUsed.length > 0) {
+          const badgeWrap = document.createElement('div');
+          badgeWrap.className = 'badges';
+          for (const toolName of toolsUsed) {
+            const b = document.createElement('span');
+            b.className = 'exec-badge';
+            b.textContent = `⚡ Tool executed: ${toolName}`;
+            badgeWrap.appendChild(b);
+          }
+          div.appendChild(badgeWrap);
+        } else {
+          const span = document.createElement('span');
+          span.className = 'no-tool-badge';
+          span.textContent = 'Direct model response (no tool called)';
+          div.appendChild(span);
+        }
+      }
+
+      const textNode = document.createTextNode(text);
+      div.appendChild(textNode);
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+      return div;
+    }
+
+    async function submitPrompt(message) {
+      appendMessage('user', message);
+      inputEl.value = '';
+      sendBtn.disabled = true;
+
+      const thinkingEl = appendMessage('bot', 'Thinking...');
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message, sessionId })
+        });
+        const data = await res.json();
+        thinkingEl.remove();
+
+        if (!res.ok) {
+          appendMessage('bot', `Error: ${data.error || 'Something went wrong'}`);
+        } else {
+          appendMessage('bot', data.reply, data.toolsUsed || []);
+        }
+      } catch (err) {
+        thinkingEl.remove();
+        appendMessage('bot', `Network error: ${err.message}`);
+      } finally {
+        sendBtn.disabled = false;
+        inputEl.focus();
+      }
+    }
+
+    formEl.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = inputEl.value.trim();
+      if (text) submitPrompt(text);
+    });
+
+    document.querySelectorAll('.sample-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        submitPrompt(btn.dataset.prompt);
+      });
+    });
+
+    resetBtn.addEventListener('click', async () => {
+      await fetch('/api/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId })
+      });
+      chatEl.innerHTML = '';
+      appendMessage('bot', 'Session reset. Ask me anything!');
+    });
+  </script>
+</body>
+</html>
